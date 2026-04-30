@@ -1,8 +1,10 @@
 # HomoDeus Agent
 
-Agente conversacional para **direito laboral português** e **processamento salarial**, construído num desafio técnico de <48h.
+> 🌐 [PT-PT](./READMEptpt.md) · **English** · [PT-BR](./READMEptbr.md)
 
-**Stack:** Python 3.11+ • Google Gemini 2.5 Pro (agente) + Flash (juíz da eval) via `google-genai` • Tavily com tier filtering • Índice BM25 local do Código do Trabalho • Pydantic v2 • Rich CLI.
+Conversational agent for **Portuguese labor law** and **payroll processing**, built in a <48h technical challenge.
+
+**Stack:** Python 3.11+ • Google Gemini 2.5 Pro (agent) + Flash (eval judge) via `google-genai` • Tavily with tier filtering • Local BM25 index of the Portuguese Labor Code • Pydantic v2 • Rich CLI.
 
 ---
 
@@ -14,25 +16,25 @@ cd homodeus
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env       # preenche GEMINI_API_KEY e TAVILY_API_KEY
-python scripts/build_ct_index.py   # constrói data/ct_bm25_index.pkl (uma vez)
-python -m homodeus.cli      # arranca o REPL
+cp .env.example .env       # fill in GEMINI_API_KEY and TAVILY_API_KEY
+python scripts/build_ct_index.py   # builds data/ct_bm25_index.pkl (one-off)
+python -m homodeus.cli      # starts the REPL
 ```
 
-`.env` mínimo:
+Minimum `.env`:
 
 ```
 GEMINI_API_KEY=...
 TAVILY_API_KEY=...
-# Opcionais:
-GROQ_API_KEY=...                    # fallback se Gemini der quota sustained
-LLM_PROVIDER=gemini                 # ou "groq" para bypassar Gemini
-GEMINI_MODEL_PRIMARY=gemini-2.5-pro # default; use flash para baixar custo
+# Optional:
+GROQ_API_KEY=...                    # fallback if Gemini hits sustained quota
+LLM_PROVIDER=gemini                 # or "groq" to bypass Gemini
+GEMINI_MODEL_PRIMARY=gemini-2.5-pro # default; use flash to lower cost
 ```
 
 ---
 
-## Arquitetura
+## Architecture
 
 ```
                           User
@@ -50,7 +52,7 @@ GEMINI_MODEL_PRIMARY=gemini-2.5-pro # default; use flash para baixar custo
           │  budget=10 · loop detection   │
           └─┬──────┬──────────┬──────┬────┘
             │      │          │      │
-   ROUTING DECIDIDO PELO LLM via FunctionDeclarations
+   ROUTING DECIDED BY THE LLM via FunctionDeclarations
             │      │          │      │
             ▼      ▼          ▼      ▼
    ┌─────────────┐ ┌────────────────┐ ┌──────────┐ ┌───────────┐
@@ -61,54 +63,54 @@ GEMINI_MODEL_PRIMARY=gemini-2.5-pro # default; use flash para baixar custo
           │                 │              │
           ▼                 ▼              ▼
    ┌────────────┐    ┌──────────────┐   ┌─────────────────────┐
-   │ BM25 LOCAL │    │ Tavily com   │   │ requests +          │
+   │ LOCAL BM25 │    │ Tavily with  │   │ requests +          │
    │ 615 art.   │    │ include_     │   │ trafilatura (HTML)  │
-   │ data/*.pkl │    │ domains=T1∪T2│   │ ou pypdf (PDF)      │
+   │ data/*.pkl │    │ domains=T1∪T2│   │ or pypdf (PDF)      │
    └────────────┘    └──────────────┘   └─────────────────────┘
        Corpus: PGDL    DRE, ACT, CITE,         Same domains;
        Cite : DRE      Finanças, Seg-Soc,      tier classified
                        DGSI, IEFP, TC
 
-       ╰── ESTRATÉGIA HÍBRIDA: CT estável → BM25; resto → web search ──╯
+       ╰── HYBRID STRATEGY: stable Labor Code → BM25; rest → web search ──╯
 ```
 
-**Componentes:**
+**Components:**
 
-- **`HomoDeusAgent`** — multi-turno com Gemini function calling. Cada turno: budget de 10 tool calls, hash-based loop detection sobre `(query, top-3 URLs)`, sha256[:12] do system prompt para traceability da eval.
-- **Tools:** 4 `FunctionDeclaration` expostas ao Gemini. Cada tool devolve um `BaseModel` Pydantic com discriminator `status`.
-- **Retrieval híbrida:** o **CT** (615 artigos da Lei 7/2009 consolidada) é indexado offline em BM25 e consultado em <50ms. **IRS, TSU, salário mínimo, IAS, jurisprudência, CITE** são pesquisados online via Tavily com `include_domains` restrito aos tiers 1 e 2 portugueses oficiais. O agente decide qual usar com base nas descrições das tools + instruções no system prompt.
-- **Tier system:** cada URL é classificado T1/T2/T3 pelo módulo `tools/tiers.py`. T3 nunca é citado (mas pode ser usado internamente para search expansion).
-- **Provider switch:** `LLM_PROVIDER=groq` desvia chamadas para `groq_adapter` (tradutor google-genai ↔ OpenAI tools), permitindo correr contra Llama 3.3 70B via Groq quando o Gemini está em quota sustained.
-
----
-
-## Decisões de design
-
-Documentadas em [DESIGN_DECISIONS.md](./DESIGN_DECISIONS.md). D1–D11 vieram de uma sessão de **stress-testing (grilling)** onde o assistente foi confrontado com edge cases e perguntas adversárias até cada regra ficar estável. D-extra (retrieval híbrido) e Judge Model foram fechadas durante a implementação, ao colidir com limites práticos do Gemini free tier e do Flash sobre valores periódicos.
+- **`HomoDeusAgent`** — multi-turn with Gemini function calling. Each turn: 10 tool-call budget, hash-based loop detection over `(query, top-3 URLs)`, sha256[:12] of the system prompt for eval traceability.
+- **Tools:** 4 `FunctionDeclaration`s exposed to Gemini. Each tool returns a Pydantic `BaseModel` with a `status` discriminator.
+- **Hybrid retrieval:** the **Labor Code** (615 articles of consolidated Law 7/2009) is indexed offline in BM25 and queried in <50ms. **IRS, TSU, minimum wage, IAS, case law, CITE** are searched online via Tavily with `include_domains` restricted to Portuguese official tiers 1 and 2. The agent decides which to use based on the tool descriptions + system prompt instructions.
+- **Tier system:** every URL is classified T1/T2/T3 by `tools/tiers.py`. T3 is never cited (but may be used internally for search expansion).
+- **Provider switch:** `LLM_PROVIDER=groq` routes calls through `groq_adapter` (google-genai ↔ OpenAI tools translator), allowing runs against Llama 3.3 70B via Groq when Gemini is in sustained quota failure.
 
 ---
 
-## Como correr a eval
+## Design decisions
+
+Documented in [DESIGN_DECISIONS.md](./DESIGN_DECISIONS.md). D1–D11 came from a **stress-testing (grilling)** session where the assistant was confronted with edge cases and adversarial prompts until each rule stabilized. D-extra (hybrid retrieval) and Judge Model were closed during implementation, when they collided with practical limits of the Gemini free tier and Flash's behavior on periodic values.
+
+---
+
+## Running the eval
 
 ```bash
-# Eval contra v2 (e contra v1 para baseline)
+# Eval against v2 (and against v1 for baseline)
 python -m eval.runner system_prompt_v2.txt eval/cases.json
 python -m eval.runner system_prompt_v1.txt eval/cases.json
 
-# Comparativo markdown
+# Comparative markdown
 python -m eval.report \
     results/eval_<v1_hash>_<ts>.json \
     results/eval_<v2_hash>_<ts>.json \
     results/REPORT.md
 ```
 
-A eval corre 12 casos em sequência com `INTER_CASE_DELAY_S=7` para respeitar o rate limit do tier; cada caso tem até 4 tentativas (backoff 20s) sobre erros transitórios do Gemini (5xx). Outputs em `results/eval_<sha256[:12]>_<YYYYMMDD_HHMMSS>.json` com métricas determinísticas + julgamento LLM por caso.
+The eval runs 12 cases sequentially with `INTER_CASE_DELAY_S=7` to respect the tier rate limit; each case retries up to 4 times (20s backoff) on transient Gemini errors (5xx). Outputs to `results/eval_<sha256[:12]>_<YYYYMMDD_HHMMSS>.json` with deterministic metrics + per-case LLM judgment.
 
 ---
 
-## Resultados
+## Results
 
-Comparativo completo em [results/REPORT.md](./results/REPORT.md), com decomposição em 3 runs para isolar dois efeitos ortogonais (prompt vs modelo):
+Full comparison in [results/REPORT.md](./results/REPORT.md), decomposed across 3 runs to isolate two orthogonal effects (prompt vs model):
 
 |                                 | v1-Flash | v2-Flash | v2-Pro   |
 | ------------------------------- | -------- | -------- | -------- |
@@ -120,41 +122,43 @@ Comparativo completo em [results/REPORT.md](./results/REPORT.md), com decomposi�
 | year_reference                  | 92%      | 100%     | 100%     |
 | tool_usage                      | 92%      | 100%     | 92%      |
 
-**Efeito do prompt (v1-Flash → v2-Flash):** factual correctness empata em 75%, mas todas as métricas comportamentais sobem +8 a +17 pp. v2 produz um agente mais disciplinado em citação, tier filtering e refusal handling sem alterar o número de respostas factualmente certas.
+**Prompt effect (v1-Flash → v2-Flash):** factual correctness ties at 75%, but every behavioral metric rises +8 to +17 pp. v2 yields a more disciplined agent in citation, tier filtering, and refusal handling without changing the count of factually correct answers.
 
-**Efeito do modelo (v2-Flash → v2-Pro):** factual correctness sobe **+8 pp**. O caso pivot é Q1 — Flash escolhia o PDF de "subsídio reestruturação familiar" como fonte primária para o salário mínimo; Pro selecciona correctamente a portaria DRE. Pequena variância em ground_truth e tool_usage (−8 pp cada) atribuível a wording da resposta entre runs (n=12 é pequeno).
+**Model effect (v2-Flash → v2-Pro):** factual correctness rises **+8 pp**. The pivot case is Q1 — Flash was citing the "family restructuring subsidy" PDF as primary source for minimum wage; Pro correctly selects the DRE official decree. Small variance in ground_truth and tool_usage (−8 pp each) attributable to wording differences between runs (n=12 is small).
 
-**Efeito combinado (v1-Flash → v2-Pro):** ~+17 pp de prompt + ~+8 pp de modelo nas métricas comportamentais. Sem regressão em nenhuma métrica.
+**Combined effect (v1-Flash → v2-Pro):** ~+17 pp from prompt + ~+8 pp from model on behavioral metrics. No regression on any metric.
 
-Falhas que persistem em v2-Pro:
+Failures persisting in v2-Pro:
 
-- **Q5** (ambiguous_4F) — agente responde directamente sem pedir clarificação. Falha do agente em accionar D11.A.
-- **Q7** (IRS 2026) — Tavily não devolve fonte estável para tabelas IRS 2026; v2-Pro identifica honestamente a limitação ("usa tabelas 2024") em vez de alucinar — comportamento melhor que Flash, mas continua a falhar a métrica.
+- **Q5** (ambiguous_4F) — agent answers directly without asking for clarification. Agent failure to trigger D11.A.
+- **Q7** (IRS 2026) — Tavily doesn't return a stable source for IRS 2026 tables; v2-Pro honestly identifies the limitation ("uses 2024 tables") instead of hallucinating — better behavior than Flash, but still fails the metric.
 
 ---
 
-## Estrutura do projecto
+## Project structure
 
 ```
 homodeus/
-├── README.md
-├── DESIGN_DECISIONS.md
-├── system_prompt_v1.txt              # baseline simples (~12 KB)
-├── system_prompt_v2.txt              # v2 com decisões D1-D11 (~25 KB)
+├── README.md                         # English (canonical)
+├── READMEptpt.md / READMEptbr.md     # PT-PT, PT-BR
+├── DESIGN_DECISIONS.md               # English (canonical)
+├── DESIGN_DECISIONSptpt.md / DESIGN_DECISIONSptbr.md
+├── system_prompt_v1.txt              # simple baseline (~12 KB)
+├── system_prompt_v2.txt              # v2 with decisions D1-D11 (~25 KB)
 ├── requirements.txt
 ├── .env.example
 ├── data/
-│   ├── codigo_trabalho_articles.json # 615 artigos (gerados offline)
-│   └── ct_bm25_index.pkl             # índice BM25 serializado
+│   ├── codigo_trabalho_articles.json # 615 articles (generated offline)
+│   └── ct_bm25_index.pkl             # serialized BM25 index
 ├── homodeus/
-│   ├── config.py                     # .env + constantes
+│   ├── config.py                     # .env + constants
 │   ├── tools/
 │   │   ├── schemas.py                # Pydantic discriminators
 │   │   ├── tiers.py                  # classify_tier()
 │   │   ├── search.py                 # Tavily + tier filtering
 │   │   ├── fetch.py                  # HTML/PDF extraction
 │   │   ├── date.py                   # get_current_date()
-│   │   └── lookup_ct.py              # BM25 local
+│   │   └── lookup_ct.py              # local BM25
 │   ├── agent/
 │   │   ├── llm_client.py             # call_llm() dispatch (Gemini ↔ Groq)
 │   │   ├── groq_adapter.py           # google-genai ↔ OpenAI tools translator
@@ -164,28 +168,30 @@ homodeus/
 │   │   └── tool_definitions.py       # FunctionDeclarations
 │   └── cli.py                        # rich REPL
 ├── eval/
-│   ├── cases.json                    # 12 casos (Q1-Q12)
-│   ├── metrics.py                    # 8 métricas determinísticas
-│   ├── judge.py                      # LLM-as-judge calibrado
-│   ├── runner.py                     # eval com retry + backoff
-│   └── report.py                     # comparativo v1 ↔ v2
+│   ├── cases.json                    # 12 cases (Q1-Q12)
+│   ├── metrics.py                    # 8 deterministic metrics
+│   ├── judge.py                      # calibrated LLM-as-judge
+│   ├── runner.py                     # eval with retry + backoff
+│   └── report.py                     # comparative v1 ↔ v2
 ├── scripts/
-│   └── build_ct_index.py             # one-off: extrai CT, indexa BM25
+│   └── build_ct_index.py             # one-off: extract CT, build BM25
 ├── results/
-│   └── REPORT.md                     # output da eval comparativa
+│   ├── REPORT.md                     # English (canonical) comparative output
+│   ├── REPORTptpt.md / REPORTptbr.md # PT-PT, PT-BR
+│   └── eval_v{1,2}_{flash,pro}_final.json # frozen audit snapshots
 └── tests/
-    ├── test_tools.py                 # 26 testes (tiers, schemas, date)
-    └── test_agent.py                 # 21 testes (budget, loop, mocked agent)
+    ├── test_tools.py                 # 26 tests (tiers, schemas, date)
+    └── test_agent.py                 # 21 tests (budget, loop, mocked agent)
 ```
 
 ---
 
-## Limitações conhecidas (out of scope para 48h)
+## Known limitations and what would change with one more week
 
-- **LLM-as-judge é Gemini Flash** — auto-bias possível. Cross-model (ex: Llama via Groq) seria a baseline independente certa.
-- **Eval só single-turn** — D6 (follow-up estrita) não é exercitada.
-- **Tier 3 é binário** (não citável); penalty graduada / soft-pesos faria sentido.
-- **BM25 sem stemming PT** — `rank-bm25` puro não reconcilia "férias" / "feriado" / "feriar". Aceitável dado o volume do corpus mas falsos negativos lexicais ocorrem.
-- **Provider switch implementado mas não tem retry-fallback automático** — para usar Groq é preciso `LLM_PROVIDER=groq` em `.env`. Não há fallback reactivo Gemini→Groq sob 5xx sustained.
-- **Q7 estrutural:** Tavily não devolve tabelas IRS oficiais 2026 estáveis; pypdf não extrai tabelas com fidelidade suficiente. Resolveria-se com fonte alternativa específica (ex: API do Portal das Finanças), fora de scope.
-- **Eval pequena (n=12)** — variância ainda significativa entre runs. Multi-run com média seria o passo seguinte.
+The **Roadmap with +1 week** section in [DESIGN_DECISIONS.md](./DESIGN_DECISIONS.md#roadmap-with-1-more-week-1-person-no-schedule) has the full detail (observed failures + tech debt + eval + ops + what stays the same). Summary:
+
+- **Eval failures with known fixes:** Q5 (more imperative 4F clarification triggers + more permissive metric regex), Q7 (replace `pypdf` with `pdfplumber` for tables, or pre-index periodic values in a dedicated table), Q1 under Flash (re-rank search results by tier × title relevance).
+- **Explicit tech debt:** PT stemming on BM25 (`PortugueseStemmer`), reactive Gemini→Groq fallback (adapter exists, circuit breaker missing), graded T3 penalty instead of binary, more robust CT parsing via `playwright` headless against DRE.
+- **Eval with more resolution:** expand from n=12 to 50–80 cases with ≥20% multi-turn (exercises D6, currently uncovered), 3–5× multi-run averaging per case, **cross-model judge** (Llama via Groq) to mitigate Gemini-judges-Gemini auto-bias, expanded adversarial suite, caching layer over Tavily to stabilize variance.
+- **Operations:** CI (pytest on push), exact dependency pinning, per-case token/cost/latency telemetry.
+- **What would stay the same** with more time and budget: D3 tier system, 4-tool granularity, B1/B2/B3 bands, prompt hash, status discriminator, judge on Flash. Decisions by merit, not by constraint.
