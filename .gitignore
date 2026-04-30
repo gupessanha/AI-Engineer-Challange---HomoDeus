@@ -30,6 +30,9 @@ Thumbs.db
 results/*
 !results/.gitkeep
 !results/REPORT.md
+# Frozen audit snapshots (the 3 runs cited in REPORT.md). Iteration runs
+# (with timestamps in the filename) stay ignored.
+!results/eval_*_final.json
 *.pkl
 data/codigo_trabalho_articles.json
 data/ct_bm25_index.pkl
