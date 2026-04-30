@@ -1,9 +1,13 @@
 """Centralized LLM call. Single choke-point so swapping providers means
 editing one function.
 
-Uses the unified `google-genai` SDK (NOT the deprecated
-`google-generativeai`). The client is created lazily on first call so the
-module can be imported in tests / CI without `GEMINI_API_KEY` being set.
+Default provider: Google Gemini via the unified `google-genai` SDK
+(NOT the deprecated `google-generativeai`). When `LLM_PROVIDER=groq`
+is set in the environment, calls are routed through `groq_adapter.call_groq`
+instead — same input/output shape, no runner changes needed.
+
+Clients are created lazily so the module imports cheaply in tests / CI
+without any API key set.
 """
 from __future__ import annotations
 
@@ -12,7 +16,8 @@ import os
 from google import genai
 from google.genai import types
 
-from .. import config as _project_config  # noqa: F401  -- triggers .env load
+from .. import config
+from .groq_adapter import call_groq
 
 _client: genai.Client | None = None
 
@@ -29,6 +34,15 @@ def _get_client() -> genai.Client:
     return _client
 
 
+def _resolve_model(model: str) -> str:
+    """If we're in groq mode but the caller passed a Gemini model name,
+    swap to the configured Groq model.
+    """
+    if config.LLM_PROVIDER == "groq" and model.startswith("gemini"):
+        return config.GROQ_MODEL_PRIMARY
+    return model
+
+
 def call_llm(
     system_instruction: str,
     contents: list,
@@ -36,9 +50,18 @@ def call_llm(
     model: str = "gemini-2.5-flash",
     max_tokens: int = 2048,
 ):
-    """Single Gemini call. `contents` is a list of `types.Content`; `tools`
+    """Single LLM call. `contents` is a list of `types.Content`; `tools`
     is a list of `types.Tool` (one per turn, holding multiple FunctionDeclarations).
     """
+    if config.LLM_PROVIDER == "groq":
+        return call_groq(
+            system_instruction=system_instruction,
+            contents=contents,
+            tools=tools,
+            model=_resolve_model(model),
+            max_tokens=max_tokens,
+        )
+
     cfg = types.GenerateContentConfig(
         system_instruction=system_instruction,
         tools=tools,

@@ -16,8 +16,17 @@ GEMINI_API_KEY: str | None = os.getenv("GEMINI_API_KEY")
 TAVILY_API_KEY: str | None = os.getenv("TAVILY_API_KEY")
 GROQ_API_KEY: str | None = os.getenv("GROQ_API_KEY")
 
+# Provider switch. Set LLM_PROVIDER=groq in .env to bypass Gemini entirely
+# (useful when the Gemini free-tier daily quota is exhausted).
+LLM_PROVIDER: str = (os.getenv("LLM_PROVIDER") or "gemini").lower()
+
 GEMINI_MODEL_PRIMARY = "gemini-2.5-flash"
 GEMINI_MODEL_JUDGE = "gemini-2.5-flash"
+
+# Groq model choices: llama-3.3-70b-versatile is the strongest tool-calling
+# model on the free tier (8k token max output, 128k context window).
+GROQ_MODEL_PRIMARY = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
+GROQ_MODEL_JUDGE = os.getenv("GROQ_MODEL_JUDGE", GROQ_MODEL_PRIMARY)
 
 MAX_TOOL_CALLS_PER_TURN = 10
 SEARCH_MAX_RESULTS = 8
