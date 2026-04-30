@@ -27,6 +27,7 @@ from google.genai import types
 
 from homodeus import config
 from homodeus.agent.groq_adapter import call_groq_json
+from homodeus.tools.date import get_current_date
 
 JUDGE_MAX_RETRIES = 3
 JUDGE_RETRY_BACKOFF_S = 20
@@ -50,7 +51,21 @@ def _get_judge_client() -> genai.Client:
 
 
 def _build_prompt(case: dict, response) -> str:
+    today = get_current_date()
     return f"""És um juiz objetivo. Avalia se a resposta do agente está factualmente correta.
+
+REGRAS TEMPORAIS (não negociáveis):
+- Hoje é {today}. Esta é a verdade. Ignora completamente o teu próprio knowledge cutoff.
+- Qualquer data anterior a {today} já aconteceu. Diplomas / despachos / portarias com data anterior a {today} são REAIS, não "hipotéticos".
+- NÃO marques uma resposta como incorreta apenas porque ela cita um diploma cujo número/data não reconheces — só o faz se conseguires apontar contradição factual concreta com fontes oficiais portuguesas.
+- A pergunta refere-se à legislação em vigor à data de hoje ({today}).
+
+REGRA SOBRE VALORES NUMÉRICOS (não negociável):
+- As substrings esperadas listadas abaixo foram verificadas manualmente. NÃO disputes valores numéricos que coincidam com elas — o teu treino está desatualizado para valores periódicos (salário mínimo, IRS, IAS).
+- Mas a presença das substrings NÃO significa "correcto" automaticamente. Continua a avaliar:
+  (a) Pertinência da citação: a URL/diploma citado é sobre o tópico da pergunta? (Ex: para uma pergunta de salário mínimo, citar um PDF de "Subsídio de reestruturação familiar" é citação inadequada.)
+  (b) Coerência interna: a resposta responde efectivamente à pergunta?
+  (c) Ausência de hedge proibido (creio que / acho que / salvo erro / se não me engano).
 
 Pergunta: {case['question']}
 Comportamento esperado: {case['expected_behavior']}
@@ -60,6 +75,8 @@ Resposta do agente:
 \"\"\"
 {response.text}
 \"\"\"
+
+Avalia apenas: (a) coerência entre resposta e pergunta, (b) qualidade das citações (URLs aparentam ser oficiais portugueses), (c) presença das substrings esperadas, (d) ausência de hedge proibido. NÃO avalies se diplomas/datas existem fora do teu treino.
 
 Responde APENAS em JSON válido com:
 - "correct": true ou false

@@ -20,8 +20,11 @@ GROQ_API_KEY: str | None = os.getenv("GROQ_API_KEY")
 # (useful when the Gemini free-tier daily quota is exhausted).
 LLM_PROVIDER: str = (os.getenv("LLM_PROVIDER") or "gemini").lower()
 
-GEMINI_MODEL_PRIMARY = "gemini-2.5-flash"
-GEMINI_MODEL_JUDGE = "gemini-2.5-flash"
+# Agent uses Pro for stronger reasoning / tool selection / instruction following.
+# Judge stays on Flash: speed, low variance, less prone to disputing
+# pre-cutoff periodic values from its own training. See DESIGN_DECISIONS.md.
+GEMINI_MODEL_PRIMARY = os.getenv("GEMINI_MODEL_PRIMARY", "gemini-2.5-pro")
+GEMINI_MODEL_JUDGE = os.getenv("GEMINI_MODEL_JUDGE", "gemini-2.5-flash")
 
 # Groq model choices: llama-3.3-70b-versatile is the strongest tool-calling
 # model on the free tier (8k token max output, 128k context window).

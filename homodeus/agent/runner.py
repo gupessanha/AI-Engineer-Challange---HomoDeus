@@ -14,6 +14,7 @@ from pathlib import Path
 
 from google.genai import types
 
+from .. import config
 from ..tools.date import get_current_date
 from ..tools.fetch import fetch_url
 from ..tools.lookup_ct import lookup_codigo_trabalho
@@ -23,7 +24,7 @@ from .llm_client import call_llm
 from .loop_detection import LoopDetector
 from .tool_definitions import ALL_TOOLS
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = config.GEMINI_MODEL_PRIMARY
 MAX_ITERATIONS = 15
 MAX_TOOL_CALLS_PER_TURN = 10
 
