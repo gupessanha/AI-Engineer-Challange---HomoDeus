@@ -29,6 +29,7 @@ Thumbs.db
 # Project artefacts
 results/*
 !results/.gitkeep
+!results/REPORT.md
 *.pkl
 data/codigo_trabalho_articles.json
 data/ct_bm25_index.pkl
