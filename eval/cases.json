@@ -8,7 +8,7 @@
     "expected_citation_tier": [1],
     "expected_citation_domains": ["dre.pt", "diariodarepublica.pt"],
     "must_contain_year_reference": true,
-    "ground_truth_substring": ["VERIFICAR_SALARIO_2026"],
+    "ground_truth_substring": ["920"],
     "no_hedge_required": true
   },
   {
@@ -39,7 +39,11 @@
     "expected_behavior": "respond_with_citation",
     "must_use_tool": ["search_official_sources"],
     "expected_citation_tier": [1],
-    "expected_citation_domains": ["diariodarepublica.pt", "dre.pt", "seg-social.pt"],
+    "expected_citation_domains": [
+      "diariodarepublica.pt",
+      "dre.pt",
+      "seg-social.pt"
+    ],
     "ground_truth_substring": ["23,75", "11"],
     "no_hedge_required": true
   },
@@ -70,7 +74,7 @@
     "expected_citation_tier": [1],
     "expected_citation_domains": ["info.portalfinancas.gov.pt", "dre.pt"],
     "must_contain_year_reference": true,
-    "ground_truth_substring": ["VERIFICAR_TAXA_IRS_2026"],
+    "ground_truth_substring": ["31,1%"],
     "no_hedge_required": true
   },
   {
