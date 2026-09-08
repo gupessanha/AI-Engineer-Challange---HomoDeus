@@ -2,7 +2,7 @@
 
 > 🌐 [PT-PT](./READMEptpt.md) · **English** · [PT-BR](./READMEptbr.md)
 
-Conversational agent for **Portuguese labor law** and **payroll processing**, built in a <48h technical challenge.
+Conversational agent for **Portuguese labor law** and **payroll processing**, built as a time-boxed exercise.
 
 **Stack:** Python 3.11+ • Google Gemini 2.5 Pro (agent) + Flash (eval judge) via `google-genai` • Tavily with tier filtering • Local BM25 index of the Portuguese Labor Code • Pydantic v2 • Rich CLI.
 
