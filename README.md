@@ -1,4 +1,4 @@
-# HomoDeus Agent
+# HomoDeus — Agent and Evaluation Harness
 
 > 🌐 [PT-PT](./READMEptpt.md) · **English** · [PT-BR](./READMEptbr.md)
 
