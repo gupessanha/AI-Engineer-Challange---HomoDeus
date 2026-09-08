@@ -1,8 +1,8 @@
-# HomoDeus Agent
+# HomoDeus — Agente e Harness de Avaliação
 
 > 🌐 **PT-PT** · [English](./README.md) · [PT-BR](./READMEptbr.md)
 
-Agente conversacional para **direito laboral português** e **processamento salarial**, construído num desafio técnico de <48h.
+Agente conversacional para **direito laboral português** e **processamento salarial**, construído como um exercício cronometrado.
 
 **Stack:** Python 3.11+ • Google Gemini 2.5 Pro (agente) + Flash (juíz da eval) via `google-genai` • Tavily com tier filtering • Índice BM25 local do Código do Trabalho • Pydantic v2 • Rich CLI.
 
